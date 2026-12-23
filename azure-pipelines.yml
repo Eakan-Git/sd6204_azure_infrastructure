@@ -22,7 +22,7 @@ variables:
   namespace: msa-azure
 
 pool:
-  name: Default
+  vmImage: ubuntu-latest # Microsoft-hosted, free tier for private Azure DevOps projects
 
 stages:
   - stage: Build

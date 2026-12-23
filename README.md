@@ -24,8 +24,7 @@ Azure part of the SD6204 assignment. The app code is in [sd6204_msa](https://git
 4. A free ACR name: `az acr check-name --name sd6204msa`. If it is taken, change it in both
    `terraform/variables.tf` (`acr_name`) and `azure-pipelines.yml` (`acrName`).
 5. An Azure DevOps organization (<https://dev.azure.com>) with a private project.
-6. A Linux machine for the self-hosted build agent, for example WSL Ubuntu. It needs git, Docker, Azure CLI and kubectl,
-   and its user must be able to run `docker`. The pipeline does not use Microsoft-hosted agents.
+6. The pipeline runs on Microsoft-hosted `ubuntu-latest`, so no build agent is needed.
 
 ## 1. Create the infrastructure
 
@@ -46,10 +45,6 @@ If Terraform says `subscription_id` is missing, set the `ARM_SUBSCRIPTION_ID` en
 
 ## 2. Set up the pipeline
 
-First connect the agent. In Azure DevOps, go to Organization settings > Agent pools > Default > New agent > Linux, and
-follow the steps shown there. Then start it with `./run.sh` in the agent folder and keep it running. The pipeline uses the
-`Default` pool, and runs wait in the queue while no agent is online.
-
 In the Azure DevOps project, go to Project settings > Service connections and create two. The names must match:
 
 | Name | Type | Settings |
@@ -58,7 +53,7 @@ In the Azure DevOps project, go to Project settings > Service connections and cr
 | `github` | GitHub | Sign in to the account that can read `sd6204_msa` |
 
 Then Pipelines > New pipeline > GitHub > this repo > Existing YAML file > `/azure-pipelines.yml` > Run.
-The first run asks for permission to use the service connections and the agent pool.
+The first run asks for permission to use the service connections .
 
 Later runs start by hand, or on a push that changes `k8s/` or `azure-pipelines.yml`. A push to `sd6204_msa` does
 **not** start it: Azure Pipelines does not support triggers from a second GitHub repo.
@@ -89,4 +84,3 @@ Grafana: <http://localhost:3002>, user `admin`. PowerShell command for the passw
 ## Clean up
 
 `terraform destroy` in `terraform/`. The load balancer and the Mongo and Prometheus disks are deleted with the cluster.
-Then stop the agent and remove it from the `Default` pool.
