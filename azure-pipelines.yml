@@ -1,0 +1,83 @@
+# Builds sd6204_msa, pushes to ACR, deploys to AKS. Setup steps are in README.md.
+# Runs on a push to this repo, or by hand (Run pipeline). Azure Pipelines cannot start it
+# from a push to sd6204_msa: triggers on a second repo do not work for GitHub.
+trigger:
+  branches: { include: [main] }
+  paths: { include: [azure-pipelines.yml, k8s] }
+pr: none
+
+resources:
+  repositories:
+    - repository: app
+      type: github
+      name: Eakan-Git/sd6204_msa
+      endpoint: github # GitHub service connection
+      ref: main
+
+variables:
+  azureConnection: azure # Azure Resource Manager service connection
+  resourceGroup: sd6204
+  cluster: sd6204
+  acrName: sd6204msa # same as acr_name in terraform/variables.tf
+  namespace: msa-azure
+
+pool:
+  name: Default
+
+stages:
+  - stage: Build
+    displayName: Build and push to ACR
+    jobs:
+      - job: Build
+        steps:
+          - checkout: app
+          - bash: |
+              set -euo pipefail
+              tag=$(git rev-parse --short HEAD)
+              echo "App commit: $tag"
+              echo "##vso[task.setvariable variable=tag;isOutput=true]$tag"
+            name: version
+            displayName: Get short commit SHA
+          - task: AzureCLI@2
+            displayName: Build and push images
+            inputs:
+              azureSubscription: $(azureConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+                az acr login --name $(acrName)
+                for app in frontend backend; do
+                  image=$(acrName).azurecr.io/$app:$(version.tag)
+                  docker build -t "$image" "$app"
+                  docker push "$image"
+                done
+
+  - stage: Deploy
+    displayName: Deploy to AKS
+    dependsOn: Build
+    jobs:
+      - job: Deploy
+        variables:
+          tag: $[ stageDependencies.Build.Build.outputs['version.tag'] ]
+        steps:
+          - checkout: self
+          - task: AzureCLI@2
+            displayName: Deploy and wait for rollout
+            inputs:
+              azureSubscription: $(azureConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+                sed -i "s|set-by-pipeline/|$(acrName).azurecr.io/|; s|newTag: .*|newTag: \"$(tag)\"|" k8s/kustomization.yaml
+
+                az aks get-credentials --resource-group $(resourceGroup) --name $(cluster) --overwrite-existing
+                kubectl apply -k k8s
+                for app in mongo backend frontend; do
+                  kubectl -n $(namespace) rollout status deployment/$app --timeout=5m
+                done
+
+                echo "Azure Pipelines deployed app release $(tag)"
+                kubectl -n $(namespace) get deployments -o wide
+                kubectl -n $(namespace) get pods,pvc,svc

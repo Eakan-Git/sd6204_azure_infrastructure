@@ -1,0 +1,41 @@
+# Prometheus + Grafana for AKS (chart kube-prometheus-stack, pinned). Install from the repo root:
+#   helm upgrade --install kube-prometheus-stack kube-prometheus-stack --repo https://prometheus-community.github.io/helm-charts --version 96.9.2 -n monitoring --create-namespace -f monitoring/values.yaml
+# Grafana's admin password is generated at install, in the secret kube-prometheus-stack-grafana
+
+# AKS runs these itself (or binds them to localhost), so Prometheus cannot scrape them and they would show as DOWN
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeEtcd: { enabled: false }
+kubeProxy: { enabled: false }
+
+# nobody receives alerts in this lab
+alertmanager: { enabled: false }
+
+prometheus:
+  prometheusSpec:
+    retention: 3d
+    retentionSize: 3GB # below the 4Gi volume, so it cannot fill up
+    resources:
+      requests: { cpu: 200m, memory: 512Mi }
+      limits: { memory: 1536Mi }
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 4Gi
+  additionalServiceMonitors:
+    todo-backend:
+      selector:
+        matchLabels: { app: backend }
+      namespaceSelector:
+        matchNames: [msa-azure]
+      endpoints:
+        - port: http # port name in k8s/backend.yaml
+          path: /metrics
+
+grafana:
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
