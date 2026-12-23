@@ -13,11 +13,11 @@ Azure part of the SD6204 assignment. The app code is in [sd6204_msa](../sd6204_m
 
 1. Azure account with an active subscription, where you are **Owner** (Terraform assigns roles).
 2. [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), Terraform, kubectl and helm.
-3. At least 4 free vCPUs in Korea Central, and `Standard_D2s_v5` allowed there. Check after `az login`:
+3. At least 4 free vCPUs in Korea Central, and `Standard_D2s_v4` allowed there. Check after `az login`:
 
    ```
    az vm list-usage --location koreacentral -o table
-   az vm list-skus --location koreacentral --size Standard_D2s_v5 -o table
+   az vm list-skus --location koreacentral --size Standard_D2s_v4 -o table
    ```
 
    If the size is restricted, set `node_vm_size` to another 2 vCPU / 8 GB size. AKS does not support B-series here.

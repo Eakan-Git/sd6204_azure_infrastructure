@@ -49,7 +49,7 @@ stages:
                 az acr login --name $(acrName)
                 for app in frontend backend; do
                   image=$(acrName).azurecr.io/$app:$(version.tag)
-                  docker build -t "$image" "$app"
+                  docker build --platform linux/amd64 -t "$image" "$app"
                   docker push "$image"
                 done
 
@@ -70,7 +70,7 @@ stages:
               scriptLocation: inlineScript
               inlineScript: |
                 set -euo pipefail
-                sed -i "s|set-by-pipeline/|$(acrName).azurecr.io/|; s|newTag: .*|newTag: \"$(tag)\"|" k8s/kustomization.yaml
+                sed -i.bak "s|set-by-pipeline/|$(acrName).azurecr.io/|; s|newTag: .*|newTag: \"$(tag)\"|" k8s/kustomization.yaml
 
                 az aks get-credentials --resource-group $(resourceGroup) --name $(cluster) --overwrite-existing
                 kubectl apply -k k8s

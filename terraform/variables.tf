@@ -14,5 +14,5 @@ variable "acr_name" {
 
 # 2 nodes x 2 vCPU = 4 vCPU. AKS does not support B-series VMs for this node pool
 variable "node_vm_size" {
-  default = "Standard_D2s_v5"
+  default = "Standard_D2s_v4"
 }
