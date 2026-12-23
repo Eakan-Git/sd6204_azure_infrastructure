@@ -1,6 +1,6 @@
 # sd6204_azure_infrastructure
 
-Azure part of the SD6204 assignment. The app code is in [sd6204_msa](../sd6204_msa/README.md).
+Azure part of the SD6204 assignment. The app code is in [sd6204_msa](https://github.com/Eakan-Git/sd6204_msa).
 
 | Path | What it does |
 |---|---|
@@ -35,6 +35,7 @@ This starts costing money: nodes, disks, load balancer and ACR.
 az login
 az account set --subscription "<subscription name or id>"
 cd terraform
+export TF_VAR_webhook_cidrs=$(gh api meta --jq '[.hooks[] | select(contains(":")|not)]')
 terraform init
 terraform apply
 az aks get-credentials --resource-group sd6204 --name sd6204
