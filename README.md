@@ -50,10 +50,10 @@ In the Azure DevOps project, go to Project settings > Service connections and cr
 | Name | Type | Settings |
 |---|---|---|
 | `azure` | Azure Resource Manager | App registration (automatic), workload identity federation, resource group `sd6204` |
-| `github` | GitHub | Sign in to the account that can read `sd6204_msa` |
+| `github.com_Eakan-Git` | GitHub | Sign in to the account that can read `sd6204_msa` |
 
 Then Pipelines > New pipeline > GitHub > this repo > Existing YAML file > `/azure-pipelines.yml` > Run.
-The first run asks for permission to use the service connections .
+The first run asks for permission to use the service connections.
 
 Later runs start by hand, or on a push that changes `k8s/` or `azure-pipelines.yml`. A push to `sd6204_msa` does
 **not** start it: Azure Pipelines does not support triggers from a second GitHub repo.

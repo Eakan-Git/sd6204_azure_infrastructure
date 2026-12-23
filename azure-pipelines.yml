@@ -11,7 +11,7 @@ resources:
     - repository: app
       type: github
       name: Eakan-Git/sd6204_msa
-      endpoint: github # GitHub service connection
+      endpoint: github.com_Eakan-Git # GitHub service connection
       ref: main
 
 variables:
